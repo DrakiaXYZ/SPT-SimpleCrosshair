@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using BepInEx.Configuration;
 using UnityEngine;
+using KeyboardShortcut = BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut;
 
 // THIS IS HEAVILY BASED ON DRAKIAXYZ'S SPT-QuickMoveToContainer
 namespace SimpleCrosshair.Config

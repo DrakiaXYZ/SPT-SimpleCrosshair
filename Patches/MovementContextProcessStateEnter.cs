@@ -1,7 +1,7 @@
 using System.Reflection;
 using EFT;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace SimpleCrosshair.Patches
 {
@@ -15,7 +15,7 @@ namespace SimpleCrosshair.Patches
         [PatchPostfix]
         public static void PatchPostfix(MovementContext __instance)
         {
-            if (__instance != GameUtils.Player.MovementContext)
+            if (__instance != GameUtils.Player?.MovementContext)
             {
                 return;
             }

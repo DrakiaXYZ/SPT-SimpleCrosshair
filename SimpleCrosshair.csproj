@@ -1,80 +1,22 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>SimpleCrosshair</AssemblyName>
     <Description>A simple pointfire crosshair</Description>
-    <LangVersion>7.3</LangVersion>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>disable</Nullable>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
 
   <PropertyGroup>
     <TarkovDir Condition=" '$(TarkovDir)' == '' ">..\..\</TarkovDir>
-    <TarkovManagedDir>$(TarkovDir)EscapeFromTarkov_Data\Managed\</TarkovManagedDir>
-    <TarkovBepInExCoreDir>$(TarkovDir)BepInEx\core\</TarkovBepInExCoreDir>
-    <TarkovBepInExSptDir>$(TarkovDir)BepInEx\plugins\spt\</TarkovBepInExSptDir>
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="Assembly-CSharp">
-      <HintPath>$(TarkovManagedDir)Assembly-CSharp.dll</HintPath>
-    </Reference>
-    <Reference Include="Comfort">
-      <HintPath>$(TarkovManagedDir)Comfort.dll</HintPath>
-    </Reference>
-    <Reference Include="DOTween">
-      <HintPath>$(TarkovManagedDir)DOTween.dll</HintPath>
-    </Reference>
-    <Reference Include="DOTween.Modules">
-      <HintPath>$(TarkovManagedDir)DOTween.Modules.dll</HintPath>
-    </Reference>
-    <Reference Include="Sirenix.Serialization">
-      <HintPath>$(TarkovManagedDir)Sirenix.Serialization.dll</HintPath>
-    </Reference>
-    <Reference Include="Unity.TextMeshPro">
-      <HintPath>$(TarkovManagedDir)Unity.TextMeshPro.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine">
-      <HintPath>$(TarkovManagedDir)UnityEngine.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.CoreModule">
-      <HintPath>$(TarkovManagedDir)UnityEngine.CoreModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.PhysicModule">
-      <HintPath>$(TarkovManagedDir)UnityEngine.PhysicsModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.ImageConversionModule">
-      <HintPath>$(TarkovManagedDir)UnityEngine.ImageConversionModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.InputLegacyModule">
-      <HintPath>$(TarkovManagedDir)UnityEngine.InputLegacyModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.IMGUIModule">
-      <HintPath>$(TarkovManagedDir)UnityEngine.IMGUIModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.TextRenderingModule">
-      <HintPath>$(TarkovManagedDir)UnityEngine.TextRenderingModule.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.UI">
-      <HintPath>$(TarkovManagedDir)UnityEngine.UI.dll</HintPath>
-    </Reference>
-    <Reference Include="UnityEngine.UIModule">
-      <HintPath>$(TarkovManagedDir)UnityEngine.UIModule.dll</HintPath>
-    </Reference>
-
-    <Reference Include="0Harmony">
-      <HintPath>$(TarkovBepInExCoreDir)0Harmony.dll</HintPath>
-    </Reference>
-    <Reference Include="BepinEx">
-      <HintPath>$(TarkovBepInExCoreDir)BepInEx.dll</HintPath>
-    </Reference>
-    <Reference Include="BepinEx.Preloader">
-      <HintPath>$(TarkovBepInExCoreDir)BepInEx.Preloader.dll</HintPath>
-    </Reference>
-
-    <Reference Include="spt-reflection">
-      <HintPath>$(TarkovBepInExSptDir)spt-reflection.dll</HintPath>
-    </Reference>
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.94" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="EscapeFromTushonka.GameLibs" Version="1.3.5.1-48982.*" PrivateAssets="all" />
+    <PackageReference Include="SPTushonka.Modules" Version="5.0.*" IncludeAssets="compile" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- Gets the commit hash from git -->
@@ -109,18 +51,19 @@
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
     <ItemGroup>
       <OutputDLL Include="$(ProjectDir)$(OutDir)$(TargetName).dll" />
+      <OutputPDB Include="$(ProjectDir)$(OutDir)$(TargetName).pdb" />
       <License Include="$(ProjectDir)LICENSE.txt" />
       <Resources Include="$(ProjectDir)Resources\*" />
     </ItemGroup>
 
     <!-- Copies the output and resources to tarkov game folder -->
     <Copy
-      SourceFiles="@(OutputDLL);@(Resources);@(License)"
+      SourceFiles="@(OutputDLL);@(OutputPDB);@(Resources);@(License)"
       DestinationFolder="$(TarkovDir)BepInEx\plugins\SimpleCrosshair"
     />
 
-    <!-- Creates a release zip file -->
-    <RemoveDir Directories="$(ProjectDir)release" />
+    <!-- Creates a release zip file, only clearing the staging folder so that older release zips are kept -->
+    <RemoveDir Directories="$(ProjectDir)release\SimpleCrosshair" />
     <Copy
       SourceFiles="@(OutputDLL);@(Resources);@(License)"
       DestinationFolder="$(ProjectDir)release\SimpleCrosshair\BepInEx\plugins\SimpleCrosshair"
@@ -128,6 +71,7 @@
     <ZipDirectory
       SourceDirectory="$(ProjectDir)release\SimpleCrosshair\"
       DestinationFile="$(ProjectDir)release\SimpleCrosshair-$(Version)-$(SourceRevisionId).zip"
+      Overwrite="true"
     />
   </Target>
 

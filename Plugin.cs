@@ -1,31 +1,38 @@
 ﻿using System.Reflection;
 using BepInEx;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
 using EFT.UI;
+using Il2CppInterop.Runtime.Injection;
 using SimpleCrosshair.Config;
 using SimpleCrosshair.Patches;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace SimpleCrosshair
 {
     // the version number here is generated on build and may have a warning if not yet built
     [BepInPlugin("com.mpstark.SimpleCrosshair", "SimpleCrosshair", BuildInfo.Version)]
-    public class Plugin : BaseUnityPlugin
+    [BepInDependency("com.sptushonka.core", "~5.0.0")]
+    public class Plugin : BasePlugin
     {
         public static Plugin Instance;
-        public static ManualLogSource Log => Instance.Logger;
+        internal static ManualLogSource LogSource { get; private set; }
         public static string Path = System.IO.Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
 
         public GameObject SimpleCrosshairGO { get; private set; }
         public SimpleCrosshairComponent SimpleCrosshairComponent { get; private set; }
 
-        internal void Awake()
+        public override void Load()
         {
+            LogSource = Log;
+            Instance = this;
+
             Settings.Init(Config);
             Config.SettingChanged += (x, y) => SimpleCrosshairComponent?.ReadConfig();
 
-            Instance = this;
-            DontDestroyOnLoad(this);
+            // GetComponentInChildren is called before the first AddComponent, so the type must already be registered
+            ClassInjector.RegisterTypeInIl2Cpp<SimpleCrosshairComponent>();
 
             // patches
             new BattleUIScreenShowPatch().Enable();
@@ -35,6 +42,8 @@ namespace SimpleCrosshair
             new GesturesMenuShowPatch().Enable();
             new GesturesMenuClosePatch().Enable();
             new MovementContextProcessStateEnterPatch().Enable();
+
+            ModulePatch.Summarise("SimpleCrosshair");
         }
 
         /// <summary>
@@ -50,7 +59,7 @@ namespace SimpleCrosshair
 
             if (SimpleCrosshairGO != null)
             {
-                Log.LogWarning($"Attaching new SimpleCrosshairComponent, but one already existed? Maybe old reference.");
+                LogSource.LogWarning($"Attaching new SimpleCrosshairComponent, but one already existed? Maybe old reference.");
                 DestroyCrosshair();
             }
 
@@ -63,7 +72,7 @@ namespace SimpleCrosshair
         /// </summary>
         internal void DestroyCrosshair()
         {
-            Destroy(SimpleCrosshairGO);
+            UnityEngine.Object.Destroy(SimpleCrosshairGO);
 
             SimpleCrosshairGO = null;
             SimpleCrosshairComponent = null;

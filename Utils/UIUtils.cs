@@ -1,7 +1,7 @@
-using BepInEx.Configuration;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
+using KeyboardShortcut = BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut;
 
 namespace SimpleCrosshair.Utils
 {
@@ -9,12 +9,12 @@ namespace SimpleCrosshair.Utils
     {
         public static RectTransform GetRectTransform(this GameObject gameObject)
         {
-            return gameObject.transform as RectTransform;
+            return gameObject.transform.TryCast<RectTransform>();
         }
 
         public static RectTransform GetRectTransform(this Component component)
         {
-            return component.transform as RectTransform;
+            return component.transform.TryCast<RectTransform>();
         }
 
         public static void ResetTransform(this GameObject gameObject)
@@ -26,7 +26,7 @@ namespace SimpleCrosshair.Utils
 
         public static Tween TweenColor(this Image image, Color to, float duration)
         {
-            return DOTween.To(() => image.color, c => image.color = c, to, duration);
+            return image.DOColor(to, duration);
         }
 
         /// <summary>

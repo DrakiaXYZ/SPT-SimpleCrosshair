@@ -2,14 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BepInEx.Configuration;
 using DG.Tweening;
 using EFT;
 using EFT.UI;
+using Il2CppInterop.Runtime;
 using SimpleCrosshair.Config;
 using SimpleCrosshair.Utils;
 using UnityEngine;
 using UnityEngine.UI;
+using KeyboardShortcut = BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut;
 
 namespace SimpleCrosshair
 {
@@ -31,12 +32,6 @@ namespace SimpleCrosshair
             EPlayerState.ProneMove,
             EPlayerState.Sprint,
             EPlayerState.BreachDoor,
-        };
-        private readonly static HashSet<Type> HandControllersToShowWith = new HashSet<Type>()
-        {
-            typeof(Player.FirearmController),
-            typeof(Player.BaseKnifeController),
-            typeof(Player.BaseGrenadeHandsController),
         };
 
         private Image _crosshairImage;
@@ -70,10 +65,14 @@ namespace SimpleCrosshair
         private Canvas _cachedCanvas;
         private Camera _cachedCamera;
 
+        public SimpleCrosshairComponent(IntPtr pointer) : base(pointer)
+        {
+        }
+
         public static GameObject AttachToBattleUIScreen(EftBattleUIScreen screen)
         {
             // setup container
-            var go = new GameObject("SimpleCrosshair", typeof(RectTransform), typeof(CanvasRenderer));
+            var go = new GameObject("SimpleCrosshair", Il2CppType.Of<RectTransform>(), Il2CppType.Of<CanvasRenderer>());
             go.layer = screen.gameObject.layer;
             go.transform.SetParent(screen.transform);
             go.transform.localScale = Vector3.one;
@@ -222,7 +221,7 @@ namespace SimpleCrosshair
             if (shouldTween)
             {
                 // tween fade the crosshair in/out
-                _crosshairImage.TweenColor(toColor, _fadeInOutTime).OnComplete(() => _laggingVisible = newVisible);
+                _crosshairImage.TweenColor(toColor, _fadeInOutTime).onComplete = new Action(() => _laggingVisible = newVisible);
             }
             else
             {
@@ -334,13 +333,14 @@ namespace SimpleCrosshair
 
         internal void OnUnregisterMainPlayer()
         {
-            if (!GameUtils.IsGameActive) return;
-            var player = GameUtils.Player;
+            // use the player we registered with, so the events are always removed from the right one
+            var player = _cachedPlayer;
+            if (player == null) return;
 
             // unregister events on player
             player.OnHandsControllerChanged -= OnHandControllerChanged;
             player.OnSenseChanged -= OnSenseChanged;
-            player.PossibleInteractionsChanged += PossibleInteractionsChanged;
+            player.PossibleInteractionsChanged -= PossibleInteractionsChanged;
 
             // unregister from hands controller if there is one
             OnHandControllerChanged(player.HandsController, null);
@@ -362,12 +362,15 @@ namespace SimpleCrosshair
             newController.OnAimingChanged += OnAimingChanged;
 
             // check if controller is one that we want to show a crosshair for
-            SetReasonToHide("handController", !HandControllersToShowWith.Any(c =>
-                c.IsAssignableFrom(newController.GetType())));
+            _cachedFirearmController = newController.TryCast<Player.FirearmController>();
+            SetReasonToHide("handController", !ShouldShowWithController(newController));
+        }
 
-            _cachedFirearmController = (newController is Player.FirearmController)
-                ? newController as Player.FirearmController
-                : null;
+        private static bool ShouldShowWithController(Player.AbstractHandsController controller)
+        {
+            return controller.TryCast<Player.FirearmController>() != null
+                || controller.TryCast<Player.BaseKnifeController>() != null
+                || controller.TryCast<Player.BaseGrenadeHandsController>() != null;
         }
 
         private void OnAimingChanged(bool isAiming)
